@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colorimetria — Paint Formula Adjuster</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  header .logo {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+
+  header .logo span {
+    color: #e8a020;
+  }
+
+  header .subtitle {
+    font-size: 0.8rem;
+    color: #8899aa;
+    margin-left: 4px;
+    margin-top: 2px;
+  }
+
+  .main {
+    max-width: 900px;
+    margin: 32px auto;
+    padding: 0 16px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #eef0f3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .card-header h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1a1a2e;
+  }
+
+  .card-header .hint {
+    font-size: 0.78rem;
+    color: #8899aa;
+    margin-top: 2px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: #1a1a2e;
+    color: #fff;
+  }
+  .btn-primary:hover { background: #2d2d4e; }
+
+  .btn-ghost {
+    background: transparent;
+    color: #667788;
+    border: 1px solid #dde2e8;
+  }
+  .btn-ghost:hover { background: #f5f7fa; }
+
+  .btn-danger-ghost {
+    background: transparent;
+    color: #cc4444;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+  .btn-danger-ghost:hover { background: #fff0f0; }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  thead th {
+    background: #f8f9fb;
+    color: #667788;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #eef0f3;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #f2f4f7;
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fafbfc; }
+
+  tbody td {
+    padding: 9px 14px;
+    vertical-align: middle;
+  }
+
+  .col-code { width: 130px; }
+  .col-orig  { width: 120px; }
+  .col-target{ width: 130px; }
+  .col-role  { width: 100px; }
+  .col-add   { width: 100px; }
+  .col-pct   { width: 90px; }
+  .col-del   { width: 44px; text-align: center; }
+
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #dde2e8;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: #1a1a2e;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus {
+    border-color: #5577ee;
+    box-shadow: 0 0 0 3px rgba(85,119,238,0.12);
+  }
+
+  input.code-input {
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .badge-adjusted {
+    background: #fff3e0;
+    color: #c07010;
+  }
+
+  .badge-free {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+
+  .result-value {
+    font-weight: 600;
+    color: #1a1a2e;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-add {
+    color: #2a7a3a;
+    font-weight: 700;
+  }
+
+  .result-zero {
+    color: #aab0bb;
+    font-weight: 500;
+  }
+
+  .summary-bar {
+    margin: 0 24px 24px;
+    background: #f8f9fb;
+    border: 1px solid #eef0f3;
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  .summary-item {
+    flex: 1;
+    text-align: center;
+    padding: 4px 12px;
+    border-right: 1px solid #dde2e8;
+  }
+  .summary-item:last-child { border-right: none; }
+
+  .summary-label {
+    font-size: 0.72rem;
+    color: #8899aa;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+
+  .summary-val {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1a1a2e;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .summary-val.highlight {
+    color: #2a7a3a;
+  }
+
+  .summary-val.accent {
+    color: #e8a020;
+  }
+
+  .info-box {
+    margin: 0 24px 24px;
+    padding: 12px 16px;
+    background: #fffbf0;
+    border: 1px solid #f0d88a;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    color: #7a5a10;
+    line-height: 1.5;
+  }
+
+  .info-box strong { color: #5a3a00; }
+
+  .info-box.error-box {
+    background: #fff5f5;
+    border-color: #f0a0a0;
+    color: #8a2020;
+  }
+
+  .table-footer {
+    padding: 14px 24px;
+    border-top: 1px solid #eef0f3;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .spacer { flex: 1; }
+
+  .result-pct {
+    font-variant-numeric: tabular-nums;
+    color: #445566;
+  }
+
+  svg { display: block; }
+
+  .badge-photo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px 2px 6px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    background: #e8f0ff;
+    color: #3355cc;
+    border: 1px solid #c0d0ff;
+  }
+
+  .badge-photo button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #3355cc;
+    padding: 0;
+    font-size: 0.9rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.7;
+  }
+  .badge-photo button:hover { opacity: 1; }
+
+  @media (max-width: 640px) {
+    header { padding: 0 16px; }
+    .main { margin: 16px auto; padding: 0 8px; }
+    .card-header { padding: 16px; }
+    .summary-bar { flex-wrap: wrap; margin: 0 16px 16px; }
+    .summary-item { border-right: none; border-bottom: 1px solid #dde2e8; flex: 1 1 45%; }
+    .summary-item:last-child { border-bottom: none; }
+    thead th, tbody td { padding: 8px 10px; }
+    .col-role { display: none; }
+    td.col-role { display: none; }
+    .table-footer { padding: 12px 16px; flex-wrap: wrap; }
+    .info-box { margin: 0 16px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Color<span>imetria</span></div>
+    <div class="subtitle">Autobody Paint Formula Adjuster</div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2>Formula Adjustment</h2>
+          <span class="badge-photo" id="photoBadge" style="display:none;">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 3a5 5 0 1 0 0 10A5 5 0 0 0 8 3zM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8z"/><circle cx="8" cy="8" r="2"/><path d="M6 1h4v2H6z"/></svg>
+            Loaded from photo
+            <button id="photoBadgeDismiss" title="Dismiss">×</button>
+          </span>
+        </div>
+        <div class="hint">Enter original grams already in the bowl. Set a New Target to reduce a color's proportion.</div>
+      </div>
+      <div class="header-actions">
+        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;">
+        <button class="btn btn-ghost" id="photoBtn">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 5.5A1.5 1.5 0 0 1 2.5 4h.9L4.5 2h7l1.1 2h.9A1.5 1.5 0 0 1 15 5.5v7A1.5 1.5 0 0 1 13.5 14h-11A1.5 1.5 0 0 1 1 12.5z"/>
+            <circle cx="8" cy="9" r="2.5"/>
+          </svg>
+          <span id="photoBtnLabel">Load from photo</span>
+        </button>
+        <button class="btn btn-ghost" id="resetBtn">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 4h3v3"/><path d="M1.5 9A6.5 6.5 0 1 0 4 4.5L1 4"/>
+          </svg>
+          Reset adjustments
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-code">Color Code</th>
+            <th class="col-orig">Original (g)</th>
+            <th class="col-target">New Target (g)</th>
+            <th class="col-role">Role</th>
+            <th class="col-add">Add (g)</th>
+            <th class="col-pct">Final %</th>
+            <th class="col-del"></th>
+          </tr>
+        </thead>
+        <tbody id="formulaBody">
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer">
+      <button class="btn btn-primary" id="addRowBtn">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/>
+        </svg>
+        Add color
+      </button>
+      <div class="spacer"></div>
+    </div>
+
+    <div id="infoBox" class="info-box" style="display:none;"></div>
+
+    <div class="summary-bar" id="summaryBar">
+      <div class="summary-item">
+        <div class="summary-label">Current Total</div>
+        <div class="summary-val accent" id="sumCurrent">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">New Total</div>
+        <div class="summary-val" id="sumNew">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">Total to Add</div>
+        <div class="summary-val highlight" id="sumAdd">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ────────────────────────────────────────────────────────────────────
+  let rows = [
+    { id: uid(), code: '55-920', orig: '42.50', target: '' },
+    { id: uid(), code: '55-840', orig: '28.30', target: '' },
+    { id: uid(), code: '55-260', orig: '15.60', target: '' },
+    { id: uid(), code: '10-A1',  orig: '8.80',  target: '' },
+    { id: uid(), code: '90-M5',  orig: '4.80',  target: '' },
+  ];
+
+  function uid() {
+    return Math.random().toString(36).slice(2, 9);
+  }
+
+  // ── Calculation ──────────────────────────────────────────────────────────────
+  function calculate() {
+    const parsed = rows.map(r => ({
+      id: r.id,
+      code: r.code.trim(),
+      orig: parseFloat(r.orig) || 0,
+      target: r.target.trim() === '' ? null : (parseFloat(r.target) || 0),
+    }));
+
+    const totalOrig = parsed.reduce((s, r) => s + r.orig, 0);
+
+    // Separate adjusted vs free
+    const adjusted = parsed.filter(r => r.target !== null);
+    const free     = parsed.filter(r => r.target === null);
+
+    let newTotal = null;
+    let error = null;
+    let warning = null;
+
+    if (adjusted.length === 0) {
+      // No adjustments — just show current totals, nothing to add
+      const results = parsed.map(r => ({
+        ...r,
+        role: 'free',
+        add: 0,
+        finalG: r.orig,
+        finalPct: totalOrig > 0 ? (r.orig / totalOrig * 100) : 0,
+      }));
+      return { results, totalOrig, newTotal: totalOrig, totalAdd: 0, error, warning };
+    }
+
+    // Validate: target must be > 0 and <= orig (relative sense)
+    // We compare target vs orig on a per-100g basis
+    // required_new_total = orig_in_bowl / (target / 100)
+    let maxRequired = -Infinity;
+
+    for (const r of adjusted) {
+      if (r.target <= 0) {
+        error = `New Target for "${r.code || 'a color'}" must be greater than 0.`;
+        return { results: parsed.map(x => ({ ...x, role: x.target !== null ? 'adjusted' : 'free', add: 0, finalG: x.orig, finalPct: totalOrig > 0 ? x.orig / totalOrig * 100 : 0 })), totalOrig, newTotal: null, totalAdd: null, error, warning };
+      }
+      // orig in bowl / (target / 100) = new total needed
+      const required = r.orig / (r.target / 100);
+      if (required > maxRequired) maxRequired = required;
+    }
+
+    newTotal = maxRequired;
+
+    if (newTotal < totalOrig - 0.001) {
+      error = 'New Target implies a smaller total than what is already in the bowl. You cannot remove paint — reduce the target value further or re-examine inputs.';
+      return { results: parsed.map(x => ({ ...x, role: x.target !== null ? 'adjusted' : 'free', add: 0, finalG: x.orig, finalPct: totalOrig > 0 ? x.orig / totalOrig * 100 : 0 })), totalOrig, newTotal: null, totalAdd: null, error, warning };
+    }
+
+    // Sum of free originals
+    const sumFreeOrig = free.reduce((s, r) => s + r.orig, 0);
+
+    const results = parsed.map(r => {
+      if (r.target !== null) {
+        // Adjusted color — don't add anything
+        const finalG = r.orig;
+        return { ...r, role: 'adjusted', add: 0, finalG, finalPct: newTotal > 0 ? (finalG / newTotal * 100) : 0 };
+      } else {
+        // Free color — top up proportionally
+        let add = 0;
+        if (sumFreeOrig > 0) {
+          const targetFinalG = newTotal * (r.orig / sumFreeOrig);
+          add = Math.max(0, targetFinalG - r.orig);
+        }
+        const finalG = r.orig + add;
+        return { ...r, role: 'free', add, finalG, finalPct: newTotal > 0 ? (finalG / newTotal * 100) : 0 };
+      }
+    });
+
+    const totalAdd = results.reduce((s, r) => s + r.add, 0);
+
+    // Sanity check: if all colors are adjusted, nothing to add (that's valid but weird)
+    if (free.length === 0 && adjusted.length > 0) {
+      warning = 'All colors are adjusted. No free colors to top up — the new total equals the current bowl total plus nothing added. Consider leaving at least one color as free.';
+    }
+
+    return { results, totalOrig, newTotal, totalAdd, error, warning };
+  }
+
+  // ── Render ───────────────────────────────────────────────────────────────────
+  function fmt(n, dec = 2) {
+    if (n === null || isNaN(n)) return '—';
+    return n.toFixed(dec);
+  }
+
+  function render() {
+    const tbody = document.getElementById('formulaBody');
+    const { results, totalOrig, newTotal, totalAdd, error, warning } = calculate();
+
+    // Render rows
+    const existingRows = Array.from(tbody.querySelectorAll('tr'));
+    // Full re-render for simplicity (rows are few)
+    tbody.innerHTML = '';
+
+    results.forEach((r, i) => {
+      const tr = document.createElement('tr');
+
+      // Code cell
+      const tdCode = document.createElement('td');
+      tdCode.className = 'col-code';
+      const codeInput = document.createElement('input');
+      codeInput.type = 'text';
+      codeInput.className = 'code-input';
+      codeInput.value = rows[i].code;
+      codeInput.placeholder = 'e.g. 55-920';
+      codeInput.dataset.idx = i;
+      codeInput.dataset.field = 'code';
+      tdCode.appendChild(codeInput);
+      tr.appendChild(tdCode);
+
+      // Original g
+      const tdOrig = document.createElement('td');
+      tdOrig.className = 'col-orig';
+      const origInput = document.createElement('input');
+      origInput.type = 'number';
+      origInput.min = '0';
+      origInput.step = '0.01';
+      origInput.value = rows[i].orig;
+      origInput.placeholder = '0.00';
+      origInput.dataset.idx = i;
+      origInput.dataset.field = 'orig';
+      tdOrig.appendChild(origInput);
+      tr.appendChild(tdOrig);
+
+      // Target g
+      const tdTarget = document.createElement('td');
+      tdTarget.className = 'col-target';
+      const targetInput = document.createElement('input');
+      targetInput.type = 'number';
+      targetInput.min = '0';
+      targetInput.step = '0.01';
+      targetInput.value = rows[i].target;
+      targetInput.placeholder = 'Leave blank = free';
+      targetInput.dataset.idx = i;
+      targetInput.dataset.field = 'target';
+      tdTarget.appendChild(targetInput);
+      tr.appendChild(tdTarget);
+
+      // Role
+      const tdRole = document.createElement('td');
+      tdRole.className = 'col-role';
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (r.role === 'adjusted' ? 'badge-adjusted' : 'badge-free');
+      badge.textContent = r.role === 'adjusted' ? 'Adjusted' : 'Free';
+      tdRole.appendChild(badge);
+      tr.appendChild(tdRole);
+
+      // Add (g)
+      const tdAdd = document.createElement('td');
+      tdAdd.className = 'col-add';
+      if (!error) {
+        if (r.role === 'adjusted' || r.add < 0.005) {
+          tdAdd.innerHTML = '<span class="result-zero">0.00</span>';
+        } else {
+          tdAdd.innerHTML = '<span class="result-add">+' + fmt(r.add) + '</span>';
+        }
+      } else {
+        tdAdd.innerHTML = '<span class="result-zero">—</span>';
+      }
+      tr.appendChild(tdAdd);
+
+      // Final %
+      const tdPct = document.createElement('td');
+      tdPct.className = 'col-pct';
+      if (!error) {
+        tdPct.innerHTML = '<span class="result-pct">' + fmt(r.finalPct) + '%</span>';
+      } else {
+        tdPct.innerHTML = '<span class="result-zero">—</span>';
+      }
+      tr.appendChild(tdPct);
+
+      // Delete
+      const tdDel = document.createElement('td');
+      tdDel.className = 'col-del';
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-danger-ghost';
+      delBtn.title = 'Remove this color';
+      delBtn.dataset.idx = i;
+      delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="2,4 14,4"/><path d="M5 4V2h6v2"/><path d="M6 7v5M10 7v5"/><rect x="3" y="4" width="10" height="10" rx="1"/>
+      </svg>`;
+      tdDel.appendChild(delBtn);
+      tr.appendChild(tdDel);
+
+      tbody.appendChild(tr);
+    });
+
+    // Summary
+    document.getElementById('sumCurrent').textContent = fmt(totalOrig) + ' g';
+    document.getElementById('sumNew').textContent     = error ? '—' : fmt(newTotal) + ' g';
+    document.getElementById('sumAdd').textContent     = error ? '—' : fmt(totalAdd) + ' g';
+
+    // Info box
+    const infoBox = document.getElementById('infoBox');
+    if (error) {
+      infoBox.style.display = 'block';
+      infoBox.className = 'info-box error-box';
+      infoBox.innerHTML = '<strong>Error:</strong> ' + error;
+    } else if (warning) {
+      infoBox.style.display = 'block';
+      infoBox.className = 'info-box';
+      infoBox.innerHTML = '<strong>Note:</strong> ' + warning;
+    } else if (results.some(r => r.role === 'adjusted')) {
+      infoBox.style.display = 'block';
+      infoBox.className = 'info-box';
+      const bindingRow = results.reduce((best, r) => {
+        if (r.role !== 'adjusted') return best;
+        const req = r.orig / (r.target / 100);
+        return (!best || req > best.req) ? { code: r.code, req } : best;
+      }, null);
+      infoBox.innerHTML = `<strong>Binding constraint:</strong> Color <code style="font-family:monospace">${bindingRow ? bindingRow.code : '?'}</code> sets the new total at <strong>${fmt(newTotal)} g</strong>. Add the amounts shown in green to bring free colors to the correct proportion.`;
+    } else {
+      infoBox.style.display = 'none';
+    }
+
+    attachListeners();
+  }
+
+  function attachListeners() {
+    document.querySelectorAll('input[data-field]').forEach(input => {
+      input.addEventListener('input', e => {
+        const idx = parseInt(e.target.dataset.idx);
+        const field = e.target.dataset.field;
+        rows[idx][field] = e.target.value;
+        render();
+        // Restore focus to the same cell
+        // We need to find the new input at the same position
+        const allInputs = document.querySelectorAll('input[data-field]');
+        const match = Array.from(allInputs).find(
+          el => el.dataset.idx == idx && el.dataset.field === field
+        );
+        if (match) {
+          match.focus();
+          // Move cursor to end
+          const len = match.value.length;
+          try { match.setSelectionRange(len, len); } catch(e) {}
+        }
+      });
+    });
+
+    document.querySelectorAll('.btn-danger-ghost[data-idx]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(btn.dataset.idx);
+        rows.splice(idx, 1);
+        render();
+      });
+    });
+  }
+
+  // ── Controls ─────────────────────────────────────────────────────────────────
+  document.getElementById('addRowBtn').addEventListener('click', () => {
+    rows.push({ id: uid(), code: '', orig: '', target: '' });
+    render();
+    // Focus last code input
+    const inputs = document.querySelectorAll('input.code-input');
+    if (inputs.length > 0) inputs[inputs.length - 1].focus();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    rows.forEach(r => r.target = '');
+    render();
+  });
+
+  // ── Init ─────────────────────────────────────────────────────────────────────
+  render();
+
+  // ── Photo upload ─────────────────────────────────────────────────────────────
+  const photoBtn      = document.getElementById('photoBtn');
+  const photoBtnLabel = document.getElementById('photoBtnLabel');
+  const photoInput    = document.getElementById('photoInput');
+  const photoBadge    = document.getElementById('photoBadge');
+  const photoBadgeDismiss = document.getElementById('photoBadgeDismiss');
+
+  photoBtn.addEventListener('click', () => {
+    photoInput.value = ''; // allow re-selecting the same file
+    photoInput.click();
+  });
+
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files[0];
+    if (!file) return;
+
+    // Loading state
+    photoBtn.disabled = true;
+    photoBtnLabel.textContent = 'Extracting formula…';
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/extract-formula', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        alert('Error extracting formula:\n' + (data.error || 'Unknown error'));
+        return;
+      }
+
+      if (!Array.isArray(data.rows) || data.rows.length === 0) {
+        alert('No formula rows could be extracted from the image.');
+        return;
+      }
+
+      // Replace current rows with extracted rows
+      rows = data.rows.map(r => ({
+        id: uid(),
+        code: String(r.code || '').trim(),
+        orig: r.grams != null ? String(r.grams) : '',
+        target: '',
+      }));
+
+      render();
+
+      // Show "Loaded from photo" badge
+      photoBadge.style.display = 'inline-flex';
+
+    } catch (err) {
+      alert('Could not reach the server. Make sure it is running and that you opened this page from the server address (not as a local file).\n\n' + err.message);
+    } finally {
+      photoBtn.disabled = false;
+      photoBtnLabel.textContent = 'Load from photo';
+    }
+  });
+
+  photoBadgeDismiss.addEventListener('click', () => {
+    photoBadge.style.display = 'none';
+  });
+</script>
+</body>
+</html>
